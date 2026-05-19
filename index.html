@@ -1,0 +1,1314 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>해양 구조 훈련 게임</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%231775bd'/%3E%3Cpath d='M5 20h22l-3 5H8z' fill='%23ff6c0d'/%3E%3Cpath d='M11 12h10v8H11z' fill='%23ffd719'/%3E%3C/svg%3E" />
+  <style>
+    :root {
+      --panel: rgba(9, 22, 36, 0.82);
+      --panel-strong: rgba(7, 18, 31, 0.92);
+      --line: rgba(255, 255, 255, 0.42);
+      --yellow: #ffd719;
+      --green: #28e54a;
+      --red: #ff4a3d;
+      --white: #f4f8fb;
+      --muted: #cbd9e6;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html,
+    body {
+      width: 100%;
+      height: 100%;
+      margin: 0;
+      overflow: hidden;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background: #57a7e6;
+      color: var(--white);
+      user-select: none;
+      -webkit-user-select: none;
+      touch-action: none;
+    }
+
+    #game {
+      position: fixed;
+      inset: 0;
+      display: block;
+      width: 100vw;
+      height: 100vh;
+    }
+
+    .hud {
+      position: fixed;
+      inset: 0;
+      z-index: 2;
+      pointer-events: none;
+      padding: clamp(10px, 1.2vw, 18px);
+    }
+
+    .panel {
+      position: absolute;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: linear-gradient(145deg, var(--panel), rgba(12, 34, 54, 0.78));
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.22);
+      backdrop-filter: blur(5px);
+    }
+
+    .title {
+      top: clamp(10px, 1.2vw, 18px);
+      left: clamp(10px, 1.2vw, 18px);
+      min-width: min(420px, calc(100vw - 28px));
+      padding: 16px 28px;
+      color: var(--yellow);
+      font-size: clamp(25px, 2.6vw, 40px);
+      font-weight: 800;
+      letter-spacing: 0;
+      text-shadow: 0 2px 5px rgba(0, 0, 0, 0.38);
+    }
+
+    .mission {
+      top: clamp(94px, 8.4vw, 120px);
+      left: clamp(10px, 1.2vw, 18px);
+      width: min(420px, calc(100vw - 28px));
+      padding: 18px 24px;
+      font-size: clamp(18px, 1.5vw, 26px);
+      line-height: 1.55;
+    }
+
+    .mission strong,
+    .controls strong {
+      color: var(--yellow);
+      display: block;
+      margin-bottom: 8px;
+      font-size: clamp(19px, 1.7vw, 27px);
+    }
+
+    .timer {
+      top: clamp(10px, 1.2vw, 18px);
+      left: 50%;
+      width: min(280px, 30vw);
+      min-width: 188px;
+      transform: translateX(-50%);
+      padding: 12px 16px;
+      text-align: center;
+    }
+
+    .timer .label {
+      color: var(--muted);
+      font-size: clamp(17px, 1.4vw, 24px);
+      line-height: 1;
+    }
+
+    .timer .value {
+      margin-top: 6px;
+      font-size: clamp(34px, 3vw, 46px);
+      line-height: 1;
+      font-weight: 800;
+    }
+
+    .score {
+      top: clamp(10px, 1.2vw, 18px);
+      right: clamp(10px, 1.2vw, 18px);
+      width: min(360px, 32vw);
+      min-width: 260px;
+      padding: 18px 28px;
+      display: grid;
+      row-gap: 13px;
+      font-size: clamp(18px, 1.6vw, 27px);
+    }
+
+    .stat {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 18px;
+      align-items: center;
+    }
+
+    .score .number {
+      font-weight: 800;
+      color: var(--yellow);
+      text-align: right;
+    }
+
+    .score .rescued {
+      color: var(--green);
+    }
+
+    .score .collisions {
+      color: var(--red);
+    }
+
+    .controls {
+      left: clamp(10px, 1.2vw, 18px);
+      bottom: clamp(16px, 2vw, 28px);
+      width: min(360px, calc(100vw - 28px));
+      padding: 18px 24px;
+      font-size: clamp(15px, 1.25vw, 21px);
+      line-height: 1.45;
+    }
+
+    .key-row {
+      display: grid;
+      grid-template-columns: 54px 1fr;
+      align-items: center;
+      gap: 8px;
+      margin: 5px 0;
+    }
+
+    kbd {
+      display: inline-flex;
+      min-width: 38px;
+      height: 34px;
+      align-items: center;
+      justify-content: center;
+      padding: 0 8px;
+      border-radius: 5px;
+      border: 1px solid #ccd5dd;
+      background: #f6f8fa;
+      color: #1b2630;
+      font-size: 18px;
+      font-weight: 700;
+      line-height: 1;
+      box-shadow: inset 0 -2px 0 rgba(0, 0, 0, 0.14);
+    }
+
+    .objective {
+      margin-top: 16px;
+      padding-top: 12px;
+      border-top: 1px solid rgba(255, 255, 255, 0.22);
+    }
+
+    .minimap-wrap {
+      right: clamp(14px, 2.4vw, 48px);
+      bottom: clamp(46px, 5vw, 72px);
+      width: min(280px, 22vw);
+      min-width: 200px;
+      aspect-ratio: 1;
+      padding: 7px;
+      background: var(--panel-strong);
+      border-radius: 8px;
+      border: 2px solid rgba(255, 255, 255, 0.55);
+    }
+
+    #minimap {
+      width: 100%;
+      height: 100%;
+      display: block;
+      border-radius: 4px;
+      background: #1d5e97;
+    }
+
+    .version {
+      right: clamp(14px, 2.4vw, 48px);
+      bottom: clamp(10px, 1.4vw, 18px);
+      width: min(280px, 22vw);
+      min-width: 200px;
+      padding: 8px 12px;
+      text-align: center;
+      background: var(--panel-strong);
+      border-radius: 6px;
+      font-size: clamp(16px, 1.3vw, 22px);
+      font-weight: 650;
+    }
+
+    .prompt {
+      left: 50%;
+      bottom: clamp(28px, 4vw, 56px);
+      transform: translateX(-50%);
+      min-width: min(520px, calc(100vw - 32px));
+      padding: 14px 22px;
+      text-align: center;
+      font-size: clamp(18px, 1.6vw, 27px);
+      font-weight: 800;
+      opacity: 0;
+      transition: opacity 160ms ease;
+    }
+
+    .prompt.visible {
+      opacity: 1;
+    }
+
+    .message {
+      top: 50%;
+      left: 50%;
+      width: min(520px, calc(100vw - 36px));
+      transform: translate(-50%, -50%);
+      padding: 26px;
+      text-align: center;
+      background: rgba(6, 19, 31, 0.9);
+      opacity: 0;
+      transition: opacity 180ms ease;
+    }
+
+    .message.visible {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .message h2 {
+      margin: 0 0 12px;
+      color: var(--yellow);
+      font-size: clamp(28px, 3vw, 42px);
+      letter-spacing: 0;
+    }
+
+    .message p {
+      margin: 0 0 18px;
+      color: var(--muted);
+      font-size: clamp(17px, 1.4vw, 22px);
+      line-height: 1.55;
+    }
+
+    .message button {
+      pointer-events: auto;
+      border: 1px solid rgba(255, 255, 255, 0.55);
+      border-radius: 6px;
+      background: #ffd719;
+      color: #14202a;
+      padding: 10px 18px;
+      font: inherit;
+      font-weight: 800;
+      cursor: pointer;
+    }
+
+    .message button:hover {
+      background: #ffe259;
+    }
+
+    .touch-controls {
+      display: none;
+      position: fixed;
+      inset: auto 0 0;
+      z-index: 3;
+      pointer-events: none;
+    }
+
+    .touch-pad,
+    .touch-actions {
+      position: absolute;
+      pointer-events: auto;
+    }
+
+    .touch-pad {
+      left: 18px;
+      bottom: 18px;
+      width: 136px;
+      height: 136px;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      grid-template-rows: repeat(3, 1fr);
+      gap: 8px;
+    }
+
+    .touch-actions {
+      right: 22px;
+      bottom: 38px;
+    }
+
+    .touch-button {
+      border: 1px solid rgba(255, 255, 255, 0.52);
+      border-radius: 8px;
+      background: rgba(7, 18, 31, 0.78);
+      color: var(--white);
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.24);
+      font-size: 25px;
+      font-weight: 800;
+      line-height: 1;
+      touch-action: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    .touch-button:active,
+    .touch-button.active {
+      background: rgba(255, 215, 25, 0.88);
+      color: #14202a;
+    }
+
+    .touch-button.forward {
+      grid-column: 2;
+      grid-row: 1;
+    }
+
+    .touch-button.left {
+      grid-column: 1;
+      grid-row: 2;
+    }
+
+    .touch-button.right {
+      grid-column: 3;
+      grid-row: 2;
+    }
+
+    .touch-button.reverse {
+      grid-column: 2;
+      grid-row: 3;
+    }
+
+    .touch-button.brake {
+      width: 76px;
+      height: 76px;
+      border-radius: 50%;
+      font-size: 15px;
+      letter-spacing: 0;
+    }
+
+    @media (max-width: 820px) {
+      .hud {
+        padding: 8px;
+      }
+
+      .title {
+        left: 8px;
+        right: 8px;
+        min-width: 0;
+        padding: 8px 12px;
+        font-size: 20px;
+        line-height: 1.1;
+      }
+
+      .mission {
+        top: 58px;
+        left: 8px;
+        right: 8px;
+        width: auto;
+        padding: 10px 13px;
+        font-size: 14px;
+        line-height: 1.4;
+      }
+
+      .mission strong {
+        margin-bottom: 3px;
+        font-size: 16px;
+      }
+
+      .timer {
+        top: 200px;
+        bottom: auto;
+        left: 8px;
+        width: 118px;
+        min-width: 0;
+        padding: 8px 10px;
+        transform: none;
+      }
+
+      .timer .label {
+        font-size: 13px;
+      }
+
+      .timer .value {
+        margin-top: 4px;
+        font-size: 25px;
+      }
+
+      .score {
+        top: 132px;
+        left: 8px;
+        right: 8px;
+        width: auto;
+        min-width: 0;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 8px;
+        padding: 9px 10px;
+        font-size: 12px;
+      }
+
+      .stat {
+        display: flex;
+        min-width: 0;
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 2px;
+      }
+
+      .score .number {
+        font-size: 19px;
+        line-height: 1.05;
+        text-align: left;
+      }
+
+      .controls {
+        display: none;
+      }
+
+      .minimap-wrap,
+      .version {
+        right: 8px;
+        width: 160px;
+        min-width: 0;
+      }
+
+      .minimap-wrap {
+        top: 200px;
+        bottom: auto;
+        width: 128px;
+        padding: 5px;
+      }
+
+      .version {
+        display: none;
+      }
+
+      .prompt {
+        bottom: 168px;
+        min-width: min(300px, calc(100vw - 24px));
+        padding: 10px 14px;
+        font-size: 15px;
+      }
+
+      .message {
+        width: min(340px, calc(100vw - 28px));
+        padding: 20px;
+      }
+
+      .message h2 {
+        font-size: 27px;
+      }
+
+      .message p {
+        font-size: 16px;
+      }
+
+      .touch-controls {
+        display: block;
+      }
+    }
+  </style>
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"
+      }
+    }
+  </script>
+</head>
+<body>
+  <canvas id="game" aria-label="해양 구조 훈련 게임 3D 화면"></canvas>
+
+  <div class="hud">
+    <div class="panel title">해양 구조 훈련 게임</div>
+
+    <div class="panel mission">
+      <strong>현재 미션: 익수자 10명 구조</strong>
+      바다 위 익수자에게 접근해 모두 구조하세요.
+    </div>
+
+    <div class="panel timer">
+      <div class="label">남은 시간</div>
+      <div id="timeLeft" class="value">03:00</div>
+    </div>
+
+    <div class="panel score">
+      <div class="stat"><span>점수</span><span id="score" class="number">0</span></div>
+      <div class="stat"><span>구조 성공</span><span id="rescued" class="number rescued">0 / 10</span></div>
+      <div class="stat"><span>충돌 횟수</span><span id="collisions" class="number collisions">0</span></div>
+    </div>
+
+    <div class="panel controls">
+      <strong>조작 방법</strong>
+      <div class="key-row"><kbd>W</kbd><span>전진</span></div>
+      <div class="key-row"><kbd>S</kbd><span>후진</span></div>
+      <div class="key-row"><kbd>A</kbd><span>좌회전</span></div>
+      <div class="key-row"><kbd>D</kbd><span>우회전</span></div>
+      <div class="key-row"><kbd>Space</kbd><span>브레이크</span></div>
+      <div class="objective">
+        <strong>목표</strong>
+        익수자 10명에게 닿으면 자동으로 구조됩니다.
+      </div>
+    </div>
+
+    <div id="rescuePrompt" class="panel prompt">익수자 접근 중: 닿으면 자동 구조됩니다</div>
+
+    <div class="panel minimap-wrap">
+      <canvas id="minimap" width="260" height="260" aria-label="미니맵"></canvas>
+    </div>
+    <div class="panel version">버전 1.0 (교육용)</div>
+
+    <div id="message" class="panel message">
+      <h2 id="messageTitle">구조 성공</h2>
+      <p id="messageText">익수자를 안전하게 구조했습니다.</p>
+      <button id="restart" type="button">다시 시작</button>
+    </div>
+  </div>
+
+  <div class="touch-controls" aria-label="모바일 조작">
+    <div class="touch-pad">
+      <button class="touch-button forward" type="button" data-key="KeyW" aria-label="전진">▲</button>
+      <button class="touch-button left" type="button" data-key="KeyA" aria-label="좌회전">◀</button>
+      <button class="touch-button right" type="button" data-key="KeyD" aria-label="우회전">▶</button>
+      <button class="touch-button reverse" type="button" data-key="KeyS" aria-label="후진">▼</button>
+    </div>
+    <div class="touch-actions">
+      <button class="touch-button brake" type="button" data-key="Space" aria-label="브레이크">STOP</button>
+    </div>
+  </div>
+
+  <script type="module">
+    import * as THREE from 'three';
+
+    const canvas = document.querySelector('#game');
+    const renderer = new THREE.WebGLRenderer({
+      canvas,
+      antialias: true,
+      alpha: false,
+      powerPreference: 'high-performance'
+    });
+    const compactQuery = window.matchMedia('(max-width: 820px)');
+    const getMaxPixelRatio = () => compactQuery.matches ? 1.35 : 2;
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, getMaxPixelRatio()));
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer.outputColorSpace = THREE.SRGBColorSpace;
+
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x72b9f1);
+    scene.fog = new THREE.Fog(0x72b9f1, 72, 190);
+
+    const camera = new THREE.PerspectiveCamera(58, window.innerWidth / window.innerHeight, 0.1, 320);
+    camera.position.set(0, 9, -20);
+
+    const clock = new THREE.Clock();
+    const worldHalfSize = 82;
+    const keys = new Set();
+
+    const state = {
+      speed: 0,
+      heading: 0,
+      score: 0,
+      rescuedCount: 0,
+      collisions: 0,
+      collisionCooldown: 0,
+      timeLeft: 180,
+      ended: false,
+      nearSurvivor: false
+    };
+
+    const targetRescueCount = 10;
+    const boatStart = new THREE.Vector3(0, 0, -30);
+    const rescueHintRadius = 8.0;
+    const rescueContactRadius = 4.0;
+    const survivorPositions = [
+      new THREE.Vector3(0, 0, -21),
+      new THREE.Vector3(10, 0, 12),
+      new THREE.Vector3(-44, 0, 24),
+      new THREE.Vector3(-12, 0, 30),
+      new THREE.Vector3(42, 0, -6),
+      new THREE.Vector3(58, 0, 20),
+      new THREE.Vector3(-56, 0, -42),
+      new THREE.Vector3(4, 0, 56),
+      new THREE.Vector3(36, 0, -48),
+      new THREE.Vector3(62, 0, 58)
+    ];
+    const hazards = [
+      { x: 23, z: 41, radius: 11 },
+      { x: 34, z: 45, radius: 8 },
+      { x: 13, z: 45, radius: 6 },
+      { x: -17, z: 25, radius: 4 },
+      { x: 48, z: 26, radius: 5 }
+    ];
+
+    const ui = {
+      timeLeft: document.querySelector('#timeLeft'),
+      score: document.querySelector('#score'),
+      rescued: document.querySelector('#rescued'),
+      collisions: document.querySelector('#collisions'),
+      rescuePrompt: document.querySelector('#rescuePrompt'),
+      message: document.querySelector('#message'),
+      messageTitle: document.querySelector('#messageTitle'),
+      messageText: document.querySelector('#messageText'),
+      restart: document.querySelector('#restart'),
+      minimap: document.querySelector('#minimap')
+    };
+
+    const minimapCtx = ui.minimap.getContext('2d');
+
+    scene.add(new THREE.HemisphereLight(0xd9f2ff, 0x36565c, 2.4));
+
+    const sun = new THREE.DirectionalLight(0xffffff, 2.7);
+    sun.position.set(-30, 58, -28);
+    sun.castShadow = true;
+    sun.shadow.mapSize.set(2048, 2048);
+    sun.shadow.camera.near = 5;
+    sun.shadow.camera.far = 140;
+    sun.shadow.camera.left = -80;
+    sun.shadow.camera.right = 80;
+    sun.shadow.camera.top = 80;
+    sun.shadow.camera.bottom = -80;
+    scene.add(sun);
+
+    const seaGroup = new THREE.Group();
+    scene.add(seaGroup);
+
+    const oceanGeometry = new THREE.PlaneGeometry(230, 230, compactQuery.matches ? 58 : 96, compactQuery.matches ? 58 : 96);
+    oceanGeometry.rotateX(-Math.PI / 2);
+    const oceanMaterial = new THREE.MeshStandardMaterial({
+      color: 0x1775bd,
+      roughness: 0.48,
+      metalness: 0.05
+    });
+    const ocean = new THREE.Mesh(oceanGeometry, oceanMaterial);
+    ocean.receiveShadow = true;
+    seaGroup.add(ocean);
+    const oceanPositions = ocean.geometry.attributes.position;
+    const baseOceanY = new Float32Array(oceanPositions.count);
+    for (let i = 0; i < oceanPositions.count; i += 1) {
+      baseOceanY[i] = oceanPositions.getY(i);
+    }
+
+    const wakeMaterial = new THREE.MeshBasicMaterial({
+      color: 0xffffff,
+      transparent: true,
+      opacity: 0.62,
+      depthWrite: false
+    });
+    const wakeLeft = createWakeStrip();
+    const wakeRight = createWakeStrip();
+    wakeLeft.position.set(-1.25, 0.04, -2.8);
+    wakeRight.position.set(1.25, 0.04, -2.8);
+
+    const horizon = new THREE.Mesh(
+      new THREE.PlaneGeometry(260, 70),
+      new THREE.MeshBasicMaterial({
+        color: 0xa8d7f7,
+        transparent: true,
+        opacity: 0.5,
+        side: THREE.DoubleSide
+      })
+    );
+    horizon.position.set(0, 27, 92);
+    scene.add(horizon);
+
+    const boat = createBoat();
+    boat.position.copy(boatStart);
+    boat.add(wakeLeft, wakeRight);
+    scene.add(boat);
+
+    const island = createIsland();
+    scene.add(island);
+
+    const survivorEntries = survivorPositions.map((position, index) => {
+      const survivor = createSurvivor(index);
+      survivor.position.copy(position);
+      scene.add(survivor);
+
+      const rescueRing = createRescueRing();
+      rescueRing.position.set(position.x, 0.12, position.z);
+      scene.add(rescueRing);
+
+      return {
+        position,
+        survivor,
+        rescueRing,
+        rescued: false,
+        phase: index * 0.72
+      };
+    });
+
+    const clouds = createClouds();
+    scene.add(clouds);
+
+    function createBoat() {
+      const group = new THREE.Group();
+
+      const orange = new THREE.MeshStandardMaterial({ color: 0xff6c0d, roughness: 0.55 });
+      const darkOrange = new THREE.MeshStandardMaterial({ color: 0xd74907, roughness: 0.58 });
+      const black = new THREE.MeshStandardMaterial({ color: 0x151719, roughness: 0.7 });
+      const windowMat = new THREE.MeshStandardMaterial({ color: 0x101a22, roughness: 0.18, metalness: 0.1 });
+      const white = new THREE.MeshStandardMaterial({ color: 0xf3f4f1, roughness: 0.55 });
+      const red = new THREE.MeshStandardMaterial({ color: 0xdd1f1f, roughness: 0.45 });
+      const blue = new THREE.MeshStandardMaterial({ color: 0x2635e7, roughness: 0.45 });
+
+      const hull = new THREE.Mesh(new THREE.BoxGeometry(4.4, 0.9, 7.2), orange);
+      hull.position.y = 0.7;
+      hull.castShadow = true;
+      hull.receiveShadow = true;
+      group.add(hull);
+
+      const bow = new THREE.Mesh(new THREE.ConeGeometry(2.22, 2.2, 4), orange);
+      bow.rotation.y = Math.PI / 4;
+      bow.rotation.x = Math.PI / 2;
+      bow.position.set(0, 0.7, 4.1);
+      bow.scale.z = 0.72;
+      bow.castShadow = true;
+      group.add(bow);
+
+      const leftPontoon = new THREE.Mesh(new THREE.BoxGeometry(0.72, 0.72, 6.7), darkOrange);
+      leftPontoon.position.set(-2.58, 0.38, 0.05);
+      leftPontoon.castShadow = true;
+      group.add(leftPontoon);
+
+      const rightPontoon = leftPontoon.clone();
+      rightPontoon.position.x = 2.58;
+      group.add(rightPontoon);
+
+      const cabin = new THREE.Mesh(new THREE.BoxGeometry(2.55, 1.45, 2.6), windowMat);
+      cabin.position.set(0, 1.78, -0.55);
+      cabin.castShadow = true;
+      group.add(cabin);
+
+      const windshield = new THREE.Mesh(new THREE.BoxGeometry(2.15, 0.76, 0.08), black);
+      windshield.position.set(0, 2.15, 0.78);
+      windshield.castShadow = true;
+      group.add(windshield);
+
+      const lightBarBase = new THREE.Mesh(new THREE.BoxGeometry(2.8, 0.18, 0.55), black);
+      lightBarBase.position.set(0, 2.68, 0.12);
+      group.add(lightBarBase);
+
+      const redLight = new THREE.Mesh(new THREE.BoxGeometry(1.3, 0.38, 0.6), red);
+      redLight.position.set(-0.72, 2.9, 0.12);
+      redLight.castShadow = true;
+      group.add(redLight);
+
+      const blueLight = redLight.clone();
+      blueLight.material = blue;
+      blueLight.position.x = 0.72;
+      group.add(blueLight);
+
+      const rollBar = new THREE.Group();
+      const barMat = new THREE.MeshStandardMaterial({ color: 0x17191a, roughness: 0.35 });
+      const leftPost = createCylinderBetween(new THREE.Vector3(-1.75, 1.1, -2.2), new THREE.Vector3(-1.35, 3.0, -1.0), 0.06, barMat);
+      const rightPost = createCylinderBetween(new THREE.Vector3(1.75, 1.1, -2.2), new THREE.Vector3(1.35, 3.0, -1.0), 0.06, barMat);
+      const topBar = createCylinderBetween(new THREE.Vector3(-1.35, 3.0, -1.0), new THREE.Vector3(1.35, 3.0, -1.0), 0.06, barMat);
+      rollBar.add(leftPost, rightPost, topBar);
+      group.add(rollBar);
+
+      const ring = new THREE.Mesh(new THREE.TorusGeometry(0.62, 0.14, 10, 28), white);
+      ring.rotation.x = Math.PI / 2;
+      ring.position.set(0, 1.28, 2.05);
+      group.add(ring);
+
+      const ringMarkA = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.2, 0.16), red);
+      ringMarkA.position.set(0, 1.29, 2.66);
+      group.add(ringMarkA);
+      const ringMarkB = ringMarkA.clone();
+      ringMarkB.position.z = 1.44;
+      group.add(ringMarkB);
+
+      const engineLeft = new THREE.Mesh(new THREE.BoxGeometry(0.82, 1.1, 1.1), black);
+      engineLeft.position.set(-0.62, 0.36, -4.25);
+      engineLeft.castShadow = true;
+      group.add(engineLeft);
+
+      const engineRight = engineLeft.clone();
+      engineRight.position.x = 0.62;
+      group.add(engineRight);
+
+      group.userData.floatPhase = Math.random() * Math.PI * 2;
+      return group;
+    }
+
+    function createWakeStrip() {
+      const geometry = new THREE.PlaneGeometry(1.1, 8.5, 1, 10);
+      geometry.rotateX(-Math.PI / 2);
+      const wake = new THREE.Mesh(geometry, wakeMaterial);
+      wake.renderOrder = 1;
+      return wake;
+    }
+
+    function createIsland() {
+      const group = new THREE.Group();
+      const rockMaterial = new THREE.MeshStandardMaterial({
+        color: 0x6c645b,
+        roughness: 0.86,
+        flatShading: true
+      });
+      const darkRockMaterial = new THREE.MeshStandardMaterial({
+        color: 0x4d4944,
+        roughness: 0.9,
+        flatShading: true
+      });
+
+      const base = new THREE.Mesh(new THREE.CylinderGeometry(15, 18, 2.2, 9), rockMaterial);
+      base.position.set(25, 0.68, 42);
+      base.scale.set(1.2, 0.65, 0.72);
+      base.rotation.y = 0.3;
+      base.castShadow = true;
+      base.receiveShadow = true;
+      group.add(base);
+
+      const configs = [
+        [25, 6.1, 45, 8, 10, 7, 0.1],
+        [34, 4.6, 43, 5, 7, 5, 0.8],
+        [17, 3.9, 44, 4, 6, 5, -0.4],
+        [28, 9.2, 50, 6, 11, 6, 0.2],
+        [38, 2.7, 37, 4, 4, 4, 0.8],
+        [10, 1.5, 37, 5, 2.3, 2.2, 0.1],
+        [49, 0.9, 33, 4.2, 1.8, 2.0, 0.2],
+        [-17, 0.75, 25, 2.7, 2.0, 2.7, 0.5]
+      ];
+
+      configs.forEach((cfg, index) => {
+        const [x, y, z, sx, sy, sz, rot] = cfg;
+        const mesh = new THREE.Mesh(new THREE.DodecahedronGeometry(1, 1), index % 3 === 0 ? darkRockMaterial : rockMaterial);
+        mesh.position.set(x, y, z);
+        mesh.scale.set(sx, sy, sz);
+        mesh.rotation.set(rot * 0.4, rot, rot * 0.2);
+        mesh.castShadow = true;
+        mesh.receiveShadow = true;
+        group.add(mesh);
+      });
+
+      return group;
+    }
+
+    function createSurvivor(index = 0) {
+      const group = new THREE.Group();
+      const skin = new THREE.MeshStandardMaterial({ color: 0xffc27b, roughness: 0.5 });
+      const vestColors = [0xffd719, 0xff6c0d, 0x19d66b, 0x35a4ff];
+      const vest = new THREE.MeshStandardMaterial({
+        color: vestColors[index % vestColors.length],
+        roughness: 0.55
+      });
+      const dark = new THREE.MeshStandardMaterial({ color: 0x2a201d, roughness: 0.7 });
+      const white = new THREE.MeshStandardMaterial({ color: 0xf6f7f2, roughness: 0.55 });
+      const red = new THREE.MeshStandardMaterial({ color: 0xe53a30, roughness: 0.55 });
+
+      const floatRing = new THREE.Mesh(new THREE.TorusGeometry(0.62, 0.12, 10, 28), white);
+      floatRing.rotation.x = Math.PI / 2;
+      floatRing.position.y = 0.28;
+      group.add(floatRing);
+
+      const ringMarkA = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.16, 0.14), red);
+      ringMarkA.position.set(0, 0.3, 0.6);
+      group.add(ringMarkA);
+      const ringMarkB = ringMarkA.clone();
+      ringMarkB.position.z = -0.6;
+      group.add(ringMarkB);
+
+      const body = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.34, 0.88), vest);
+      body.position.y = 0.42;
+      body.rotation.x = -0.12;
+      body.castShadow = true;
+      group.add(body);
+
+      const head = new THREE.Mesh(new THREE.SphereGeometry(0.3, 18, 12), skin);
+      head.position.set(0, 0.82, -0.55);
+      head.castShadow = true;
+      group.add(head);
+
+      const hair = new THREE.Mesh(new THREE.SphereGeometry(0.3, 12, 8), dark);
+      hair.position.set(0, 0.96, -0.61);
+      hair.scale.y = 0.62;
+      group.add(hair);
+
+      const leftArm = createCylinderBetween(new THREE.Vector3(-0.44, 0.5, -0.16), new THREE.Vector3(-0.88, 0.45, 0.42), 0.055, skin);
+      const rightArm = createCylinderBetween(new THREE.Vector3(0.44, 0.5, -0.16), new THREE.Vector3(0.88, 0.45, 0.42), 0.055, skin);
+      group.add(leftArm, rightArm);
+
+      const marker = new THREE.Mesh(
+        new THREE.ConeGeometry(0.3, 0.72, 24),
+        new THREE.MeshBasicMaterial({ color: 0xffd719 })
+      );
+      marker.position.y = 2.05;
+      marker.rotation.x = Math.PI;
+      group.add(marker);
+
+      group.scale.setScalar(1.25);
+      return group;
+    }
+
+    function createRescueRing() {
+      const ring = new THREE.Mesh(
+        new THREE.RingGeometry(3.2, 3.35, 64),
+        new THREE.MeshBasicMaterial({
+          color: 0x28e54a,
+          transparent: true,
+          opacity: 0.45,
+          side: THREE.DoubleSide
+        })
+      );
+      ring.rotation.x = -Math.PI / 2;
+      return ring;
+    }
+
+    function createClouds() {
+      const group = new THREE.Group();
+      const material = new THREE.MeshBasicMaterial({
+        color: 0xe8f6ff,
+        transparent: true,
+        opacity: 0.76
+      });
+      const cloudData = [
+        [-44, 31, 42, 1.0],
+        [46, 33, 34, 0.75],
+        [2, 25, 58, 0.55]
+      ];
+
+      cloudData.forEach(([x, y, z, scale]) => {
+        const cloud = new THREE.Group();
+        [
+          [-2.2, 0, 0, 2.2],
+          [0, 0.35, 0, 2.8],
+          [2.4, 0.05, 0, 1.8],
+          [4.0, -0.25, 0, 1.3]
+        ].forEach(([cx, cy, cz, s]) => {
+          const part = new THREE.Mesh(new THREE.SphereGeometry(s, 18, 10), material);
+          part.scale.y = 0.42;
+          part.position.set(cx, cy, cz);
+          cloud.add(part);
+        });
+        cloud.position.set(x, y, z);
+        cloud.scale.setScalar(scale);
+        group.add(cloud);
+      });
+      return group;
+    }
+
+    function createCylinderBetween(start, end, radius, material) {
+      const direction = new THREE.Vector3().subVectors(end, start);
+      const length = direction.length();
+      const cylinder = new THREE.Mesh(new THREE.CylinderGeometry(radius, radius, length, 12), material);
+      const midpoint = new THREE.Vector3().addVectors(start, end).multiplyScalar(0.5);
+      cylinder.position.copy(midpoint);
+      cylinder.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), direction.normalize());
+      cylinder.castShadow = true;
+      return cylinder;
+    }
+
+    function updateOcean(time) {
+      for (let i = 0; i < oceanPositions.count; i += 1) {
+        const x = oceanPositions.getX(i);
+        const z = oceanPositions.getZ(i);
+        const wave =
+          Math.sin(x * 0.13 + time * 1.3) * 0.23 +
+          Math.cos(z * 0.16 + time * 1.1) * 0.18 +
+          Math.sin((x + z) * 0.08 + time * 1.7) * 0.12;
+        oceanPositions.setY(i, baseOceanY[i] + wave);
+      }
+      oceanPositions.needsUpdate = true;
+      ocean.geometry.computeVertexNormals();
+    }
+
+    function updateBoat(dt, elapsed) {
+      if (state.ended) {
+        state.speed *= Math.pow(0.5, dt);
+        return;
+      }
+
+      const accel = 9.5;
+      const reverseAccel = 5.6;
+      const turnRate = 1.95;
+
+      if (keys.has('KeyW')) {
+        state.speed += accel * dt;
+      }
+      if (keys.has('KeyS')) {
+        state.speed -= reverseAccel * dt;
+      }
+      if (keys.has('Space')) {
+        state.speed *= Math.pow(0.12, dt);
+      }
+
+      state.speed = THREE.MathUtils.clamp(state.speed, -5.2, 11.5);
+      state.speed *= Math.pow(0.82, dt);
+
+      const turnInput = (keys.has('KeyA') ? 1 : 0) + (keys.has('KeyD') ? -1 : 0);
+      const turnPower = THREE.MathUtils.clamp(Math.abs(state.speed) / 7, 0.25, 1);
+      state.heading += turnInput * turnRate * turnPower * dt;
+
+      const forward = new THREE.Vector3(Math.sin(state.heading), 0, Math.cos(state.heading));
+      boat.position.addScaledVector(forward, state.speed * dt);
+      boat.position.x = THREE.MathUtils.clamp(boat.position.x, -worldHalfSize, worldHalfSize);
+      boat.position.z = THREE.MathUtils.clamp(boat.position.z, -worldHalfSize, worldHalfSize);
+
+      boat.rotation.y = state.heading;
+      boat.rotation.z = -turnInput * 0.08 * turnPower;
+      boat.rotation.x = Math.sin(elapsed * 3.2 + boat.userData.floatPhase) * 0.02 + state.speed * 0.003;
+      boat.position.y = 0.26 + Math.sin(elapsed * 2.6 + boat.userData.floatPhase) * 0.07;
+
+      const wakeOpacity = THREE.MathUtils.clamp(Math.abs(state.speed) / 10, 0.12, 0.68);
+      wakeLeft.material.opacity = wakeOpacity;
+      wakeRight.material.opacity = wakeOpacity;
+      wakeLeft.scale.z = 0.8 + wakeOpacity * 1.2;
+      wakeRight.scale.z = wakeLeft.scale.z;
+    }
+
+    function updateHazards(dt) {
+      state.collisionCooldown = Math.max(0, state.collisionCooldown - dt);
+      if (state.ended) return;
+
+      for (const hazard of hazards) {
+        const dx = boat.position.x - hazard.x;
+        const dz = boat.position.z - hazard.z;
+        const distance = Math.hypot(dx, dz);
+        if (distance < hazard.radius) {
+          const normal = new THREE.Vector3(dx, 0, dz).normalize();
+          const push = hazard.radius - distance + 0.12;
+          boat.position.addScaledVector(normal, push);
+          state.speed *= -0.22;
+          if (state.collisionCooldown <= 0) {
+            state.collisions += 1;
+            state.score = Math.max(0, state.score - 10);
+            state.collisionCooldown = 1.0;
+            updateUi();
+          }
+          break;
+        }
+      }
+    }
+
+    function updateRescue(dt, elapsed) {
+      if (!state.ended) {
+        state.timeLeft = Math.max(0, state.timeLeft - dt);
+        if (state.timeLeft <= 0 && state.rescuedCount < targetRescueCount) {
+          endGame(false, '시간 종료', '제한 시간 안에 익수자 10명을 모두 구조하지 못했습니다.');
+        }
+      }
+
+      if (state.ended) {
+        state.nearSurvivor = false;
+        ui.rescuePrompt.classList.remove('visible');
+      } else {
+        let nearest = null;
+        for (const entry of survivorEntries) {
+          if (entry.rescued) continue;
+          const distance = Math.hypot(
+            boat.position.x - entry.position.x,
+            boat.position.z - entry.position.z
+          );
+          if (!nearest || distance < nearest.distance) {
+            nearest = { entry, distance };
+          }
+        }
+
+        state.nearSurvivor = Boolean(nearest && nearest.distance < rescueHintRadius);
+        ui.rescuePrompt.classList.toggle('visible', state.nearSurvivor);
+
+        if (nearest && nearest.distance < rescueContactRadius) {
+          rescueSurvivor(nearest.entry);
+        }
+      }
+
+      survivorEntries.forEach((entry) => {
+        if (entry.rescued) return;
+        const bob = Math.sin(elapsed * 3.5 + entry.phase) * 0.08;
+        const pulse = 1 + Math.sin(elapsed * 3.4 + entry.phase) * 0.04;
+        const distance = Math.hypot(
+          boat.position.x - entry.position.x,
+          boat.position.z - entry.position.z
+        );
+        entry.survivor.position.y = bob;
+        entry.survivor.rotation.y = Math.sin(elapsed * 1.2 + entry.phase) * 0.16;
+        entry.rescueRing.position.y = 0.12 + bob * 0.25;
+        entry.rescueRing.material.opacity = distance < rescueHintRadius ? 0.78 : 0.34;
+        entry.rescueRing.scale.setScalar(pulse);
+      });
+    }
+
+    function rescueSurvivor(entry) {
+      if (!entry || entry.rescued || state.ended) return;
+      entry.rescued = true;
+      entry.survivor.visible = false;
+      entry.rescueRing.visible = false;
+      state.rescuedCount += 1;
+      state.score += 100 + Math.ceil(state.timeLeft / 10);
+
+      if (state.rescuedCount >= targetRescueCount) {
+        endGame(true, '임무 성공', '익수자 10명을 모두 안전하게 구조했습니다.');
+      }
+    }
+
+    function endGame(success, title, text) {
+      state.ended = true;
+      state.nearSurvivor = false;
+      ui.rescuePrompt.classList.remove('visible');
+      ui.messageTitle.textContent = title;
+      ui.messageText.textContent = success
+        ? `${text} 최종 점수는 ${state.score}점입니다.`
+        : text;
+      ui.message.classList.add('visible');
+      updateUi();
+    }
+
+    function updateCamera(dt) {
+      const forward = new THREE.Vector3(Math.sin(state.heading), 0, Math.cos(state.heading));
+      const cameraDistance = compactQuery.matches ? -11.2 : -13.5;
+      const cameraHeight = compactQuery.matches ? 7.8 : 7.2;
+      const lookAhead = compactQuery.matches ? 12.5 : 10;
+      const behind = boat.position.clone().addScaledVector(forward, cameraDistance);
+      behind.y += cameraHeight;
+      behind.x += Math.sin(state.heading + Math.PI / 2) * 0.8;
+
+      camera.position.lerp(behind, 1 - Math.pow(0.025, dt));
+      const target = boat.position.clone().addScaledVector(forward, lookAhead);
+      target.y += 2.2;
+      camera.lookAt(target);
+    }
+
+    function updateUi() {
+      const seconds = Math.ceil(state.timeLeft);
+      const minutes = Math.floor(seconds / 60).toString().padStart(2, '0');
+      const remainingSeconds = (seconds % 60).toString().padStart(2, '0');
+      ui.timeLeft.textContent = `${minutes}:${remainingSeconds}`;
+      ui.score.textContent = state.score.toString();
+      ui.rescued.textContent = `${state.rescuedCount} / ${targetRescueCount}`;
+      ui.collisions.textContent = state.collisions.toString();
+    }
+
+    function drawMinimap() {
+      const canvasSize = ui.minimap.width;
+      const scale = canvasSize / (worldHalfSize * 2);
+      const toMap = (x, z) => ({
+        x: (x + worldHalfSize) * scale,
+        y: canvasSize - (z + worldHalfSize) * scale
+      });
+
+      minimapCtx.clearRect(0, 0, canvasSize, canvasSize);
+      minimapCtx.fillStyle = '#1e629c';
+      minimapCtx.fillRect(0, 0, canvasSize, canvasSize);
+
+      minimapCtx.strokeStyle = 'rgba(255,255,255,0.14)';
+      minimapCtx.lineWidth = 1;
+      for (let i = 0; i <= 8; i += 1) {
+        const p = i * canvasSize / 8;
+        minimapCtx.beginPath();
+        minimapCtx.moveTo(p, 0);
+        minimapCtx.lineTo(p, canvasSize);
+        minimapCtx.moveTo(0, p);
+        minimapCtx.lineTo(canvasSize, p);
+        minimapCtx.stroke();
+      }
+
+      hazards.forEach((hazard, index) => {
+        const p = toMap(hazard.x, hazard.z);
+        minimapCtx.fillStyle = index === hazards.length - 1 ? '#6f7472' : '#828782';
+        minimapCtx.beginPath();
+        minimapCtx.arc(p.x, p.y, hazard.radius * scale, 0, Math.PI * 2);
+        minimapCtx.fill();
+      });
+
+      survivorEntries.forEach((entry) => {
+        if (entry.rescued) return;
+        const s = toMap(entry.position.x, entry.position.z);
+        minimapCtx.fillStyle = '#23d84b';
+        minimapCtx.beginPath();
+        minimapCtx.arc(s.x, s.y, 4.3, 0, Math.PI * 2);
+        minimapCtx.fill();
+      });
+
+      const b = toMap(boat.position.x, boat.position.z);
+      minimapCtx.save();
+      minimapCtx.translate(b.x, b.y);
+      minimapCtx.rotate(Math.PI - state.heading);
+      minimapCtx.fillStyle = '#ff4b30';
+      minimapCtx.beginPath();
+      minimapCtx.moveTo(0, -8);
+      minimapCtx.lineTo(6, 6);
+      minimapCtx.lineTo(-6, 6);
+      minimapCtx.closePath();
+      minimapCtx.fill();
+      minimapCtx.restore();
+    }
+
+    function resetGame() {
+      state.speed = 0;
+      state.heading = 0;
+      state.score = 0;
+      state.rescuedCount = 0;
+      state.collisions = 0;
+      state.collisionCooldown = 0;
+      state.timeLeft = 180;
+      state.ended = false;
+      state.nearSurvivor = false;
+      boat.position.copy(boatStart);
+      boat.rotation.set(0, 0, 0);
+      survivorEntries.forEach((entry) => {
+        entry.rescued = false;
+        entry.survivor.visible = true;
+        entry.survivor.position.copy(entry.position);
+        entry.rescueRing.visible = true;
+        entry.rescueRing.position.set(entry.position.x, 0.12, entry.position.z);
+      });
+      ui.message.classList.remove('visible');
+      updateUi();
+    }
+
+    function animate() {
+      const dt = Math.min(clock.getDelta(), 0.05);
+      const elapsed = clock.elapsedTime;
+
+      updateOcean(elapsed);
+      updateBoat(dt, elapsed);
+      updateHazards(dt);
+      updateRescue(dt, elapsed);
+      updateCamera(dt);
+      updateUi();
+      drawMinimap();
+
+      renderer.render(scene, camera);
+      requestAnimationFrame(animate);
+    }
+
+    function onResize() {
+      renderer.setSize(window.innerWidth, window.innerHeight);
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio, getMaxPixelRatio()));
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+    }
+
+    function bindTouchControls() {
+      const touchButtons = document.querySelectorAll('.touch-button[data-key]');
+      const releaseKey = (button) => {
+        const code = button.dataset.key;
+        keys.delete(code);
+        button.classList.remove('active');
+        if (button.releasePointerCapture && button.dataset.pointerId) {
+          const pointerId = Number(button.dataset.pointerId);
+          if (button.hasPointerCapture && button.hasPointerCapture(pointerId)) {
+            button.releasePointerCapture(pointerId);
+          }
+          delete button.dataset.pointerId;
+        }
+      };
+
+      touchButtons.forEach((button) => {
+        button.addEventListener('pointerdown', (event) => {
+          event.preventDefault();
+          const code = button.dataset.key;
+          keys.add(code);
+          button.classList.add('active');
+          button.dataset.pointerId = event.pointerId.toString();
+          button.setPointerCapture(event.pointerId);
+        });
+
+        button.addEventListener('pointerup', (event) => {
+          event.preventDefault();
+          releaseKey(button);
+        });
+
+        button.addEventListener('pointercancel', () => {
+          releaseKey(button);
+        });
+
+        button.addEventListener('lostpointercapture', () => {
+          releaseKey(button);
+        });
+      });
+    }
+
+    window.addEventListener('resize', onResize);
+    window.addEventListener('keydown', (event) => {
+      if (['KeyW', 'KeyA', 'KeyS', 'KeyD', 'Space'].includes(event.code)) {
+        event.preventDefault();
+      }
+      keys.add(event.code);
+    });
+    window.addEventListener('keyup', (event) => {
+      keys.delete(event.code);
+    });
+    ui.restart.addEventListener('click', resetGame);
+    bindTouchControls();
+
+    updateUi();
+    drawMinimap();
+    animate();
+  </script>
+</body>
+</html>
